@@ -26,6 +26,7 @@ export default function POSPage() {
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [savingProduct, setSavingProduct] = useState(false);
     const [savingCustomer, setSavingCustomer] = useState(false);
+    const [showCategories, setShowCategories] = useState(false);
 
 
     useEffect(() => {
@@ -123,9 +124,6 @@ export default function POSPage() {
         if (totalPay !== finalTotal)
             return toast.error("Payment mismatch");
 
-        // ✅ generate bill number
-        const billNumber = `BILL-${Date.now()}`;
-
         // ✅ get logged user (if using supabase auth)
         const {
             data: { user },
@@ -135,7 +133,6 @@ export default function POSPage() {
             .from("orders")
             .insert([
                 {
-                    bill_number: billNumber,
                     total: subtotal,
                     discount: Number(discount || 0),
                     final_total: finalTotal,
@@ -199,7 +196,7 @@ export default function POSPage() {
             const message = `
                 Hi ${customerName} 🙂
 
-                *Bismillah Juice & Snacks*
+                *VR Foods The Chai Junction*
 
                 *BILL*
 
@@ -376,28 +373,83 @@ export default function POSPage() {
                     />
 
                     {/* CATEGORY */}
-                    <div className="flex gap-2 mb-3 flex-wrap">
-                        <button
-                            onClick={() => setSelectedCategory(null)}
-                            className="px-3 py-1 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
-                        >
-                            All
-                        </button>
+                    <div className="mb-3">
 
-                        {categories.map((c) => (
+                        {/* MOBILE CATEGORY DROPDOWN */}
+                        <div className="relative mb-3 md:hidden">
                             <button
-                                key={c.id}
-                                onClick={() => setSelectedCategory(c.id)}
-                                className={`px-3 py-1 rounded-lg border text-sm transition
-    ${selectedCategory === c.id
+                                onClick={() => setShowCategories(!showCategories)}
+                                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-gray-300 bg-white text-gray-700 shadow-sm"
+                            >
+                                <span className="font-medium">
+                                    {selectedCategory === null
+                                        ? "All Categories"
+                                        : categories.find(c => c.id === selectedCategory)?.name}
+                                </span>
+
+                                <span>{showCategories ? "▲" : "▼"}</span>
+                            </button>
+
+                            {showCategories && (
+                                <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-gray-200 rounded-xl shadow-lg p-2 max-h-64 overflow-y-auto">
+
+                                    <button
+                                        onClick={() => {
+                                            setSelectedCategory(null);
+                                            setShowCategories(false);
+                                        }}
+                                        className={`w-full text-left px-3 py-2 rounded-lg text-sm ${selectedCategory === null
+                                            ? "bg-primary text-white"
+                                            : "hover:bg-gray-100 text-gray-700"
+                                            }`}
+                                    >
+                                        All
+                                    </button>
+
+                                    {categories.map((c) => (
+                                        <button
+                                            key={c.id}
+                                            onClick={() => {
+                                                setSelectedCategory(c.id);
+                                                setShowCategories(false);
+                                            }}
+                                            className={`w-full text-left px-3 py-2 rounded-lg text-sm ${selectedCategory === c.id
+                                                ? "bg-primary text-white"
+                                                : "hover:bg-gray-100 text-gray-700"
+                                                }`}
+                                        >
+                                            {c.name}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* DESKTOP CATEGORY BUTTONS */}
+                        <div className="hidden md:flex gap-2 mb-3 flex-wrap">
+                            <button
+                                onClick={() => setSelectedCategory(null)}
+                                className={`px-3 py-1 rounded-lg border ${selectedCategory === null
+                                    ? "bg-primary text-white border-primary"
+                                    : "border-gray-300 text-gray-700 hover:bg-gray-100"
+                                    }`}
+                            >
+                                All
+                            </button>
+
+                            {categories.map((c) => (
+                                <button
+                                    key={c.id}
+                                    onClick={() => setSelectedCategory(c.id)}
+                                    className={`px-3 py-1 rounded-lg border text-sm transition ${selectedCategory === c.id
                                         ? "bg-primary text-white border-primary"
                                         : "border-gray-300 text-gray-700 hover:bg-gray-100"
-                                    }
-  `}
-                            >
-                                {c.name}
-                            </button>
-                        ))}
+                                        }`}
+                                >
+                                    {c.name}
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
                     {/* ACTIONS */}
@@ -434,10 +486,12 @@ export default function POSPage() {
                                     onClick={() => addToCart(p)}
                                     className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm hover:shadow-md cursor-pointer h-fit"
                                 >
-                                    <div className="aspect-[3/4] overflow-hidden rounded mb-2">
+
+                                    <div className="aspect-square bg-white rounded-lg mb-2 flex items-center justify-center p-2">
                                         <img
                                             src={p.image || "/placeholder.png"}
-                                            className="w-full h-full object-cover"
+                                            alt={p.name}
+                                            className="w-full h-full object-contain"
                                         />
                                     </div>
 
@@ -453,7 +507,7 @@ export default function POSPage() {
             </div>
 
             {/* RIGHT BILLING */}
-            <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col">
+            <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col lg:h-[calc(100dvh-6rem)] lg:min-h-0 lg:overflow-hidden">
 
                 {/* CUSTOMER */}
                 <div className="mb-3">
@@ -472,7 +526,7 @@ export default function POSPage() {
                                     setSelectedCustomer(c);
                                     setCustomerSearch(c.name + " - " + c.phone);
                                 }}
-                                className="p-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
+                                className="p-2 text-lg text-gray-700 hover:bg-gray-100 cursor-pointer"
                             >
                                 {c.name} - {c.phone}
                             </div>
@@ -481,14 +535,14 @@ export default function POSPage() {
 
                     <button
                         onClick={() => setShowAddCustomer(true)}
-                        className="text-primary text-sm mt-1"
+                        className="text-primary text-lg mt-1"
                     >
                         + Add Customer
                     </button>
                 </div>
 
                 {/* BILLING SCROLL AREA */}
-                <div className="h-[75vh] overflow-hidden flex flex-col">
+                <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
 
                     {/* ITEMS SCROLL */}
                     <div className="flex-1 overflow-y-auto pr-1">
@@ -498,10 +552,10 @@ export default function POSPage() {
                                 className="flex justify-between items-center border-b border-gray-200 py-2"
                             >
                                 <div>
-                                    <p className="text-sm font-medium text-gray-900">
+                                    <p className="text-lg font-medium text-gray-900">
                                         {i.name}
                                     </p>
-                                    <p className="text-xs text-gray-500">
+                                    <p className="text-sm text-gray-500">
                                         ₹{i.price} x {i.qty}
                                     </p>
                                 </div>
@@ -532,7 +586,7 @@ export default function POSPage() {
                     {/* FIXED BOTTOM */}
                     <div className="pt-3 border-t border-gray-200">
 
-                        <p className="text-gray-700 text-sm">Subtotal: ₹{subtotal}</p>
+                        <p className="text-gray-700 text-lg">Subtotal: ₹{subtotal}</p>
 
                         <input
                             placeholder="Discount"

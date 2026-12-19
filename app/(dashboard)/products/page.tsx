@@ -121,16 +121,42 @@ export default function ProductsPage() {
     }
 
     async function handleDelete() {
-        const { error } = await supabase
-            .from("products")
-            .delete()
-            .eq("id", selected.id);
+        if (!selected) return;
 
-        if (error) toast.error("Delete failed");
-        else {
-            toast.success("Deleted");
+        try {
+            // 1. Delete image from Supabase Storage
+            if (selected.image) {
+                const imageUrl = new URL(selected.image);
+                const marker = "/storage/v1/object/public/products/";
+                const imagePath = decodeURIComponent(
+                    imageUrl.pathname.split(marker)[1] || ""
+                );
+
+                if (imagePath) {
+                    const { error: imageError } = await supabase.storage
+                        .from("products")
+                        .remove([imagePath]);
+
+                    if (imageError) throw imageError;
+                }
+            }
+
+            // 2. Delete product from database
+            const { error } = await supabase
+                .from("products")
+                .delete()
+                .eq("id", selected.id);
+
+            if (error) throw error;
+
+            toast.success("Product and image deleted");
             setDeleteModal(false);
+            setSelected(null);
             fetchProducts();
+
+        } catch (error) {
+            console.error("Delete error:", error);
+            toast.error("Delete failed");
         }
     }
 

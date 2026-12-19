@@ -66,36 +66,33 @@ export default function ReportsPage() {
     }
 
     // 🔹 APPLY FILTER
-    function handleFilter(customFrom?: Date, customTo?: Date) {
+    function handleFilter(customFrom?: string, customTo?: string) {
         setFilterLoading(true);
 
         let filtered = [...orders];
 
-        const start = customFrom || (fromDate ? new Date(fromDate) : null);
-        const end = customTo || (toDate ? new Date(toDate) : null);
+        const start = customFrom || fromDate;
+        const end = customTo || toDate;
 
         if (start) {
-            start.setHours(0, 0, 0, 0);
             filtered = filtered.filter(
-                (o) => new Date(o.created_at) >= start
+                o => o.bill_date >= start
             );
         }
 
         if (end) {
-            end.setHours(23, 59, 59, 999); // ✅ FIX
             filtered = filtered.filter(
-                (o) => new Date(o.created_at) <= end
+                o => o.bill_date <= end
             );
         }
 
-        // 🔹 PRODUCT FILTER
         if (selectedProduct) {
             const orderIds = orderItems
-                .filter((i) => i.name === selectedProduct)
-                .map((i) => i.order_id);
+                .filter(i => i.name === selectedProduct)
+                .map(i => i.order_id);
 
-            filtered = filtered.filter((o) =>
-                orderIds.includes(o.id)
+            filtered = filtered.filter(
+                o => orderIds.includes(o.id)
             );
         }
 
@@ -106,17 +103,29 @@ export default function ReportsPage() {
     }
 
     // 🔹 QUICK FILTERS
+    function getIndiaDate(offset = 0) {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+        }).formatToParts(new Date());
+
+        const year = Number(parts.find(p => p.type === "year")?.value);
+        const month = Number(parts.find(p => p.type === "month")?.value);
+        const day = Number(parts.find(p => p.type === "day")?.value);
+
+        return new Date(Date.UTC(year, month - 1, day + offset))
+            .toISOString().slice(0, 10);
+    }
+
     function filterToday() {
-        const today = new Date();
+        const today = getIndiaDate();
         handleFilter(today, today);
     }
 
     function filterLast7Days() {
-        const today = new Date();
-        const last7 = new Date();
-        last7.setDate(today.getDate() - 6);
-
-        handleFilter(last7, today);
+        handleFilter(getIndiaDate(-6), getIndiaDate());
     }
 
     function resetFilter() {
@@ -308,7 +317,9 @@ export default function ReportsPage() {
                                         ₹{o.payment_online}
                                     </td>
                                     <td className="p-3 text-gray-700">
-                                        {new Date(o.created_at).toLocaleDateString()}
+                                        {o.bill_date
+                                            ? new Date(`${o.bill_date}T00:00:00`).toLocaleDateString("en-IN")
+                                            : "-"}
                                     </td>
                                 </tr>
                             ))}

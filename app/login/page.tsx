@@ -60,11 +60,6 @@ export default function LoginPage() {
                     <img src="/logo.jpg" alt="logo" className="w-auto object-contain" />
                 </div>
 
-                {/* TITLE */}
-                {/* <h1 className="text-center text-2xl font-bold text-primary mb-6">
-                    Bismillah Juice & Snacks
-                </h1> */}
-
                 {/* INPUTS */}
                 <input
                     className="w-full p-3 border text-primary rounded-lg mb-3 focus:outline-none focus:ring-2 focus:ring-primary"

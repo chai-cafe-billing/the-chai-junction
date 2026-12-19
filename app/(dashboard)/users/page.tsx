@@ -123,16 +123,18 @@ export default function UsersPage() {
     }
 
     async function handleDeleteUser() {
-        const { error } = await supabase
-            .from("users")
-            .delete()
-            .eq("id", selectedUser.id);
+        const res = await fetch(`/api/users/${selectedUser.id}`, {
+            method: "DELETE",
+        });
 
-        if (error) {
-            toast.error("Delete failed");
+        const data = await res.json();
+
+        if (!res.ok) {
+            toast.error(data.error || "Delete failed");
         } else {
             toast.success("User deleted");
             setDeleteModal(false);
+            setSelectedUser(null);
             fetchUsers();
         }
     }

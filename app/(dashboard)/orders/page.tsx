@@ -132,7 +132,7 @@ export default function OrdersPage() {
         const message = `
             Hi ${customerName}
 
-            *Bismillah Juice & Snacks*
+            *VR Foods The Chai Junction*
 
             *BILL*
 

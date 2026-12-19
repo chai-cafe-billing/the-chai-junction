@@ -43,47 +43,53 @@ export default function DashboardPage() {
         setLoading(false);
     }
 
-    // 🟢 TODAY
-    const today = new Date();
-    const todayOrders = orders.filter((o) => {
-        const d = new Date(o.created_at);
-        return d.toDateString() === today.toDateString();
-    });
+    // India date helper
+    function getIndiaDate(offset = 0) {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+        }).formatToParts(new Date());
 
-    const todaySales = todayOrders.reduce((sum, o) => sum + o.final_total, 0);
+        const year = Number(parts.find(p => p.type === "year")?.value);
+        const month = Number(parts.find(p => p.type === "month")?.value);
+        const day = Number(parts.find(p => p.type === "day")?.value);
 
-    // 🟡 YESTERDAY
-    const yesterday = new Date();
-    yesterday.setDate(today.getDate() - 1);
+        const date = new Date(Date.UTC(year, month - 1, day + offset));
+        return date.toISOString().slice(0, 10);
+    }
 
-    const yesterdayOrders = orders.filter((o) => {
-        const d = new Date(o.created_at);
-        return d.toDateString() === yesterday.toDateString();
-    });
+    const today = getIndiaDate();
+    const yesterday = getIndiaDate(-1);
+    const currentMonth = today.slice(0, 7);
 
-    const yesterdaySales = yesterdayOrders.reduce(
-        (sum, o) => sum + o.final_total,
-        0
+    // TODAY
+    const todayOrders = orders.filter(o => o.bill_date === today);
+
+    const todaySales = todayOrders.reduce(
+        (sum, o) => sum + Number(o.final_total || 0), 0
     );
 
-    // 📈 GROWTH
-    const growth =
-        yesterdaySales === 0
-            ? 100
-            : ((todaySales - yesterdaySales) / yesterdaySales) * 100;
+    // YESTERDAY
+    const yesterdayOrders = orders.filter(o => o.bill_date === yesterday);
 
-    // 🟣 MONTH
-    const month = today.getMonth();
-    const year = today.getFullYear();
+    const yesterdaySales = yesterdayOrders.reduce(
+        (sum, o) => sum + Number(o.final_total || 0), 0
+    );
 
-    const monthOrders = orders.filter((o) => {
-        const d = new Date(o.created_at);
-        return d.getMonth() === month && d.getFullYear() === year;
-    });
+    // GROWTH
+    const growth = yesterdaySales === 0
+        ? 100
+        : ((todaySales - yesterdaySales) / yesterdaySales) * 100;
+
+    // MONTH
+    const monthOrders = orders.filter(
+        o => o.bill_date?.slice(0, 7) === currentMonth
+    );
 
     const monthSales = monthOrders.reduce(
-        (sum, o) => sum + o.final_total,
-        0
+        (sum, o) => sum + Number(o.final_total || 0), 0
     );
 
     // 💰 AVG BILL
@@ -108,8 +114,7 @@ export default function DashboardPage() {
             const order = orders.find((o) => o.id === i.order_id);
             if (!order) return;
 
-            const d = new Date(order.created_at);
-            if (d.toDateString() !== today.toDateString()) return;
+            if (order.bill_date !== today) return;
 
             if (!map[i.name]) map[i.name] = 0;
             map[i.name] += i.qty;
@@ -128,17 +133,20 @@ export default function DashboardPage() {
         .slice(0, 5);
 
     const last7DaysData = Array.from({ length: 7 }).map((_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (6 - i));
+        const dateKey = getIndiaDate(i - 6);
 
-        const dayOrders = orders.filter((o) => {
-            const od = new Date(o.created_at);
-            return od.toDateString() === d.toDateString();
-        });
+        const dayOrders = orders.filter(
+            o => o.bill_date === dateKey
+        );
 
         return {
-            date: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
-            sales: dayOrders.reduce((sum, o) => sum + o.final_total, 0),
+            date: new Date(`${dateKey}T00:00:00`).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+            }),
+            sales: dayOrders.reduce(
+                (sum, o) => sum + Number(o.final_total || 0), 0
+            ),
         };
     });
 

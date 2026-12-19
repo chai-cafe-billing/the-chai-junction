@@ -75,10 +75,10 @@ export default function DashboardLayout({
     });
 
     return (
-        <div className="flex min-h-screen bg-gray-50 overflow-x-hidden">
+        <div className="flex h-screen bg-gray-50 overflow-hidden">
 
             {/* SIDEBAR */}
-            <div className="w-64 bg-white border-r p-4 hidden lg:block">
+            <div className="w-64 h-screen bg-white border-r p-4 hidden lg:block overflow-y-auto shrink-0">
                 {/* <h1 className="text-lg font-bold text-primary mb-6">
                     Bismillah
                 </h1> */}
@@ -151,7 +151,7 @@ export default function DashboardLayout({
             </div>
 
             {/* MAIN */}
-            <div className="flex-1 flex flex-col min-w-0">
+            <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
 
                 {/* HEADER */}
                 <div
@@ -193,7 +193,9 @@ export default function DashboardLayout({
                 </div>
 
                 {/* CONTENT */}
-                <div className="p-4 pt-20 lg:pt-4 overflow-x-hidden">{children}</div>
+                <div className="p-4 pt-20 lg:pt-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+                    {children}
+                </div>
             </div>
         </div>
     );
