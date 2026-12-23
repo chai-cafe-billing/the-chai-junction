@@ -18,7 +18,8 @@ export const metadata: Metadata = {
   description:
     "Welcome to The Chai Junction. Enjoy freshly brewed chai, delicious beverages and tasty snacks.",
   icons: {
-    icon: "/logo.png",
+    icon: "/chai-junction-logo.png",
+    apple: "/chai-junction-logo.png",
   },
 };
 
